@@ -752,6 +752,10 @@ function deleteHistoryEntry(id) {
   const numericId = parseInt(id);
   const wrap = el('hsw-' + numericId);
   if (wrap) {
+    if (!confirm('Delete this brew?')) {
+      snapHistoryCard(wrap, false);
+      return;
+    }
     wrap.style.transition = 'opacity 0.2s, max-height 0.3s 0.15s';
     wrap.style.opacity = '0';
     wrap.style.maxHeight = '0';
