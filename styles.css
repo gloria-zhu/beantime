@@ -720,6 +720,16 @@ textarea {
   font-weight: 500;
   cursor: pointer;
   letter-spacing: 0.02em;
+  /* Hidden at rest so no red shows at the card's corners; the delay lets the
+     card finish sliding shut first */
+  visibility: hidden;
+  transition: visibility 0s 0.2s;
+}
+
+.history-swipe-wrap.swiping .history-delete-reveal,
+.history-swipe-wrap.revealed .history-delete-reveal {
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 .history-delete-reveal:hover {
@@ -732,6 +742,7 @@ textarea {
   border-radius: 12px;
   padding: 1.25rem 1.5rem;
   position: relative;
+  touch-action: pan-y;
 }
 
 .history-delete-btn {
