@@ -54,6 +54,64 @@ const DEFAULT_RECIPES = [
       { name: 'Final pour', pct: 0.4,   pourSeconds: 30, waitSeconds: 60 },
     ],
   },
+  {
+    id: 'hedrick-one-and-done',
+    name: 'Lance Hedrick One and Done',
+    description: 'Two short blooms, then one fast center pour',
+    guide: 'Written for 15g coffee and 225g water at 90–96°C. Set the grind by time: finer if it drains before 2:00, coarser if it runs past 2:30.',
+    ratio: 15,
+    builtin: true,
+    steps: [
+      { name: 'Bloom',        pct: 0.2, pourSeconds: 6,  waitSeconds: 24, note: 'Pour gently and don’t swirl' },
+      { name: 'Second bloom', pct: 0.2, pourSeconds: 6,  waitSeconds: 24, note: 'Same again, to let more gas out' },
+      { name: 'Main pour',    pct: 0.6, pourSeconds: 13, waitSeconds: 62, note: 'Pour fast in small circles at the center' },
+    ],
+  },
+  {
+    id: 'hoffmann-one-cup',
+    name: 'James Hoffmann 1 Cup',
+    description: 'Five equal pours with short pauses, for a single mug',
+    guide: 'Written for 15g coffee and 250g water. Medium-fine grind. Use water just off the boil for lighter roasts. Aim to finish around 3:00.',
+    ratio: 16.67,
+    builtin: true,
+    steps: [
+      { name: 'Bloom',       pct: 0.2, pourSeconds: 10, waitSeconds: 35, note: 'Swirl gently right after pouring' },
+      { name: 'Second pour', pct: 0.2, pourSeconds: 15, waitSeconds: 10 },
+      { name: 'Third pour',  pct: 0.2, pourSeconds: 10, waitSeconds: 10 },
+      { name: 'Fourth pour', pct: 0.2, pourSeconds: 10, waitSeconds: 10 },
+      { name: 'Final pour',  pct: 0.2, pourSeconds: 10, waitSeconds: 60, note: 'Swirl gently, then let it drain' },
+    ],
+  },
+  {
+    id: 'kasuya-10-pour',
+    name: 'Tetsu Kasuya 10 Pour',
+    description: 'Ten small pours through a very coarse grind',
+    guide: 'Written for 20g light roast and 300g water at 95–96°C. Grind extra coarse, about 40–45 clicks on a Comandante C40. Aim to finish around 3:30.',
+    ratio: 15,
+    builtin: true,
+    steps: [
+      { name: 'Bloom', pct: 0.1, pourSeconds: 10, waitSeconds: 20 },
+      ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+        { name: `Pour ${n}`, pct: 0.1, pourSeconds: 10, waitSeconds: 5, note: 'Let the water drain before the next pour' }
+      )),
+      { name: 'Final pour', pct: 0.1, pourSeconds: 10, waitSeconds: 50, note: 'Let it drain completely' },
+    ],
+  },
+  {
+    id: 'onyx-v60',
+    name: 'Onyx Hario V60',
+    description: 'Bloom, one center pour, then three quick spirals',
+    guide: 'Written for 20g coffee and 300g water at 96°C. Grind to about 550 microns. Aim to finish around 2:30.',
+    ratio: 15,
+    builtin: true,
+    steps: [
+      { name: 'Bloom',       pct: 0.133, pourSeconds: 10, waitSeconds: 20 },
+      { name: 'Center pour', pct: 0.267, pourSeconds: 15, waitSeconds: 5,  note: 'Keep the pour in the center' },
+      { name: 'Third pour',  pct: 0.2,   pourSeconds: 10, waitSeconds: 10, note: 'Pour in a spiral' },
+      { name: 'Fourth pour', pct: 0.2,   pourSeconds: 10, waitSeconds: 10, note: 'Pour in a spiral' },
+      { name: 'Final pour',  pct: 0.2,   pourSeconds: 10, waitSeconds: 50, note: 'Pour in a spiral, then let it drain' },
+    ],
+  },
 ];
 
 // Swipe-to-delete in history (px). The reveal width matches .history-delete-reveal.
@@ -204,6 +262,7 @@ function computeSteps() {
     grams: Math.round(total * s.pct),
     pourSeconds: s.pourSeconds,
     waitSeconds: s.waitSeconds,
+    note: s.note || '',
     idx: i,
   }));
 
@@ -231,6 +290,10 @@ function renderRatioInfo() {
   const n = state.computedSteps.length;
   el('ratio-display').textContent =
     `Ratio 1:${ratio} — ${n} pour${n !== 1 ? 's' : ''} — ${state.waterGrams}g total`;
+
+  const guide = state.currentRecipe.guide || '';
+  el('recipe-guide').textContent = guide;
+  el('recipe-guide').hidden = !guide;
 }
 
 function renderPreviewSteps() {
@@ -322,6 +385,8 @@ function updateTimerDisplay() {
   el('step-name').textContent = step.name;
   el('pour-amount').innerHTML = `${step.cumulativeGrams} <span>g</span>`;
   el('pour-this-step').textContent = `+${step.grams}g this pour`;
+  el('step-note').textContent = step.note;
+  el('step-note').hidden = !step.note;
   el('timer-clock').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
   el('timer-status').textContent = isPour ? 'pouring' : 'waiting / draw-down';
 

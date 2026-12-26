@@ -422,6 +422,12 @@ textarea {
   margin-top: 0.25rem;
 }
 
+.step-note {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.75);
+  margin-top: 0.5rem;
+}
+
 .timer-clock {
   font-family: 'DM Mono', monospace;
   font-size: 1.5rem;
@@ -914,6 +920,13 @@ textarea {
   color: var(--ink-mid);
   margin-bottom: 1rem;
   font-family: 'DM Mono', monospace;
+}
+
+.recipe-guide {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-mid);
+  margin-bottom: 1rem;
 }
 
 .validation-warning {
