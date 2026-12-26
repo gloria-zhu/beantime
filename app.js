@@ -21,8 +21,8 @@ const DEFAULT_RECIPES = [
     ratio: 15,
     builtin: true,
     steps: [
-      { name: 'Bloom',       pct: 0.133, pourSeconds: 15, waitSeconds: 30 },
-      { name: 'Second pour', pct: 0.133, pourSeconds: 15, waitSeconds: 30 },
+      { name: 'Bloom',       pct: 0.2,   pourSeconds: 15, waitSeconds: 30 },
+      { name: 'Second pour', pct: 0.2,   pourSeconds: 15, waitSeconds: 30 },
       { name: 'Third pour',  pct: 0.2,   pourSeconds: 20, waitSeconds: 35 },
       { name: 'Fourth pour', pct: 0.2,   pourSeconds: 20, waitSeconds: 35 },
       { name: 'Final pour',  pct: 0.2,   pourSeconds: 20, waitSeconds: 40 },
@@ -31,12 +31,12 @@ const DEFAULT_RECIPES = [
   {
     id: 'kasuya-sweet',
     name: '4:6 Sweet Profile',
-    description: 'Adjusted 4:6 for sweeter extraction — first pour heavier',
+    description: 'Adjusted 4:6 for a sweeter cup — smaller first pour, larger second',
     ratio: 15,
     builtin: true,
     steps: [
-      { name: 'Bloom',       pct: 0.2,   pourSeconds: 15, waitSeconds: 35 },
-      { name: 'Second pour', pct: 0.067, pourSeconds: 15, waitSeconds: 30 },
+      { name: 'Bloom',       pct: 0.167, pourSeconds: 15, waitSeconds: 35 },
+      { name: 'Second pour', pct: 0.233, pourSeconds: 15, waitSeconds: 30 },
       { name: 'Third pour',  pct: 0.2,   pourSeconds: 20, waitSeconds: 35 },
       { name: 'Fourth pour', pct: 0.2,   pourSeconds: 20, waitSeconds: 35 },
       { name: 'Final pour',  pct: 0.2,   pourSeconds: 20, waitSeconds: 40 },
