@@ -12,6 +12,7 @@ A beautiful, no-nonsense pourover timer for coffee nerds. Built as a single HTML
 - 🧪 **Custom recipes** — build and save your own pour sequences with full control over grams, timing, and draw-down
 - 🫘 **Session logging** — tag your beans, jot tasting notes, and save every brew to history
 - 📱 **Works on your phone** — add it to your home screen and it runs like a native app (no App Store required)
+- ✈️ **Works offline** — open it once with a connection and it keeps brewing without one
 - 💾 **Saves everything locally** — recipes and history live in your browser, no account needed
 
 ---
@@ -38,6 +39,8 @@ It's a systematic approach that makes dialing in your cup actually repeatable. N
 ## 🛠️ Tech
 
 One `.html` file. Vanilla JS. Zero dependencies. Zero build steps.
+
+To release a change, publish the files. Phones with the site saved pick it up the next time they open it online. If you add a file the app needs offline, list it in `sw.js`.
 
 Data is stored in `localStorage` — meaning your recipes and history persist between visits on the same device and browser.
 

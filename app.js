@@ -805,30 +805,13 @@ function releaseWakeLock() {
   }
 }
 
-/* ─── PWA MANIFEST ─── */
+/* ─── OFFLINE SUPPORT ─── */
 
-function injectManifest() {
-  const manifest = {
-    name: 'Beantime — Pourover Timer',
-    short_name: 'Beantime',
-    start_url: '/',
-    display: 'standalone',
-    background_color: '#F5F0E8',
-    theme_color: '#A0522D',
-    icons: [
-      {
-        src: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">☕</text></svg>',
-        sizes: '192x192',
-        type: 'image/svg+xml',
-      },
-    ],
-  };
-
-  const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-  const link = document.createElement('link');
-  link.rel = 'manifest';
-  link.href = URL.createObjectURL(blob);
-  document.head.appendChild(link);
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('sw.js').catch(() => {
+    // The site still works online without it — fail silently
+  });
 }
 
 /* ─── EVENT DELEGATION ─── */
@@ -887,7 +870,7 @@ function init() {
   renderRecipesView();
   renderHistory();
   renderBeansList();
-  injectManifest();
+  registerServiceWorker();
 }
 
 init();
