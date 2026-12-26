@@ -8,7 +8,7 @@ A beautiful, no-nonsense pourover timer for coffee nerds. Built as a single HTML
 
 - ⏱️ **Step-by-step timer** — guides you through each pour with a countdown, so you never have to guess
 - ⚖️ **Auto-scaling** — input your coffee grams and the water amounts scale automatically to your ratio
-- 📖 **Built-in recipes** — includes Tetsu Kasuya's classic 4:6 method and a few variations to start
+- 📖 **Built-in recipes** — includes Tetsu Kasuya's 4:6 and 10-pour methods, James Hoffmann's 1-cup V60, Lance Hedrick's One and Done, and a few variations
 - 🧪 **Custom recipes** — build and save your own pour sequences with full control over grams, timing, and draw-down
 - 🫘 **Session logging** — tag your beans, jot tasting notes, and save every brew to history
 - 📱 **Works on your phone** — add it to your home screen and it runs like a native app (no App Store required)
