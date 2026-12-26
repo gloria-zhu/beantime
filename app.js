@@ -97,6 +97,21 @@ const DEFAULT_RECIPES = [
       { name: 'Final pour', pct: 0.1, pourSeconds: 10, waitSeconds: 50, note: 'Let it drain completely' },
     ],
   },
+  {
+    id: 'onyx-v60',
+    name: 'Onyx Hario V60',
+    description: 'Bloom, one center pour, then three quick spirals',
+    guide: 'Written for 20g coffee and 300g water at 96°C. Grind to about 550 microns. Aim to finish around 2:30.',
+    ratio: 15,
+    builtin: true,
+    steps: [
+      { name: 'Bloom',       pct: 0.133, pourSeconds: 10, waitSeconds: 20 },
+      { name: 'Center pour', pct: 0.267, pourSeconds: 15, waitSeconds: 5,  note: 'Keep the pour in the center' },
+      { name: 'Third pour',  pct: 0.2,   pourSeconds: 10, waitSeconds: 10, note: 'Pour in a spiral' },
+      { name: 'Fourth pour', pct: 0.2,   pourSeconds: 10, waitSeconds: 10, note: 'Pour in a spiral' },
+      { name: 'Final pour',  pct: 0.2,   pourSeconds: 10, waitSeconds: 50, note: 'Pour in a spiral, then let it drain' },
+    ],
+  },
 ];
 
 const VIEWS = ['brew', 'recipes', 'history'];
