@@ -56,6 +56,10 @@ const DEFAULT_RECIPES = [
   },
 ];
 
+// Swipe-to-delete in history (px). The reveal width matches .history-delete-reveal.
+const SWIPE_REVEAL_WIDTH = 80;
+const SWIPE_THRESHOLD = 60;
+
 const VIEWS = ['brew', 'recipes', 'history'];
 
 /* ─── STATE ─── */
@@ -124,6 +128,13 @@ function renderBeansList() {
 
 function el(id) {
   return document.getElementById(id);
+}
+
+function escapeAttr(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;');
 }
 
 function showToast(msg) {
@@ -459,6 +470,7 @@ function resetBrew() {
   el('active-timer').style.display = 'none';
   el('timer-done').style.display = 'none';
   el('timer-display').classList.remove('pouring');
+  computeSteps();
 
   releaseWakeLock();
 }
@@ -541,9 +553,10 @@ function renderRecipesView() {
         .join('');
       const badgeCls = r.builtin ? 'badge-builtin' : 'badge-custom';
       const badgeTxt = r.builtin ? 'Built-in' : 'Custom';
-      const deleteBtn = r.builtin
+      const actionBtns = r.builtin
         ? ''
-        : `<button class="btn btn-danger btn-sm" data-action="delete-recipe" data-id="${r.id}">Delete</button>`;
+        : `<button class="btn btn-outline btn-sm" data-action="edit-recipe" data-id="${r.id}">Edit</button>
+              <button class="btn btn-danger btn-sm" data-action="delete-recipe" data-id="${r.id}">Delete</button>`;
 
       return `
         <div class="recipe-card" data-action="use-recipe" data-id="${r.id}">
@@ -551,7 +564,7 @@ function renderRecipesView() {
             <div class="recipe-card-name">${r.name}</div>
             <div style="display:flex; gap:6px; align-items:center;">
               <span class="recipe-badge ${badgeCls}">${badgeTxt}</span>
-              ${deleteBtn}
+              ${actionBtns}
             </div>
           </div>
           <div class="recipe-card-meta">${r.description || ''} · 1:${r.ratio} ratio · ${r.steps.length} pours</div>
@@ -573,6 +586,7 @@ function showRecipeEditor(id) {
   const editor = el('recipe-editor');
   editor.style.display = 'block';
   editor.scrollIntoView({ behavior: 'smooth' });
+  el('steps-warning').style.display = 'none';
 
   if (id) {
     const r = state.recipes.find((x) => x.id === id);
@@ -581,6 +595,7 @@ function showRecipeEditor(id) {
     el('r-ratio').value = r.ratio;
     el('r-desc').value = r.description || '';
     renderEditorSteps(r.steps);
+    validateEditor();
   } else {
     el('editor-title').textContent = 'New recipe';
     el('r-name').value = '';
@@ -605,7 +620,7 @@ function editorStepRow(s, i) {
     <div class="pour-step-row" id="erow-${i}">
       <div class="col-name form-group" style="margin:0">
         <label>Step name</label>
-        <input type="text" value="${s.name}" placeholder="Pour ${i + 1}" data-action="validate-editor">
+        <input type="text" value="${escapeAttr(s.name)}" placeholder="Pour ${i + 1}" data-action="validate-editor">
       </div>
       <div class="form-group" style="margin:0">
         <label>% of water</label>
@@ -692,9 +707,24 @@ function saveRecipe() {
   const id = state.editingRecipeId || ('custom-' + Date.now());
   const recipe = { id, name, description: desc, ratio, builtin: false, steps };
 
-  state.recipes = state.recipes.filter((r) => r.id !== id);
-  state.recipes.push(recipe);
+  const existingIdx = state.recipes.findIndex((r) => r.id === id);
+  if (existingIdx === -1) {
+    state.recipes.push(recipe);
+  } else {
+    state.recipes[existingIdx] = recipe;
+  }
   saveCustomRecipes(state.recipes);
+
+  // Keep the Brew tab in sync when the selected recipe was edited. A brew in
+  // progress keeps its steps; resetBrew() picks up the new ones afterwards.
+  if (state.currentRecipe.id === id) {
+    const ratioChanged = state.currentRecipe.ratio !== ratio;
+    state.currentRecipe = recipe;
+    if (state.phase === 'idle') {
+      if (ratioChanged) updateWater();
+      else computeSteps();
+    }
+  }
 
   renderRecipeSelect();
   renderRecipesView();
@@ -704,6 +734,7 @@ function saveRecipe() {
 
 function deleteRecipe(id) {
   if (!confirm('Delete this recipe?')) return;
+  if (state.editingRecipeId === id) cancelEditor();
   state.recipes = state.recipes.filter((r) => r.id !== id);
   saveCustomRecipes(state.recipes);
   renderRecipeSelect();
@@ -737,23 +768,32 @@ function renderHistory() {
       const notesHtml = h.notes ? `<div class="history-notes">${h.notes}</div>` : '';
 
       return `
-        <div class="history-item">
-          <div class="history-header">
-            <div class="history-recipe-name">${h.recipeName}</div>
-            <div class="history-date">${dateStr} · ${timeStr}</div>
+        <div class="history-swipe-wrap" id="hsw-${h.id}">
+          <div class="history-delete-reveal" data-action="delete-history" data-id="${h.id}">Delete</div>
+          <div class="history-item">
+            <div class="history-header">
+              <div class="history-recipe-name">${h.recipeName}</div>
+              <div class="history-date">${dateStr} · ${timeStr}</div>
+            </div>
+            <div class="history-meta">${h.coffeeGrams}g coffee · ${h.waterGrams}g water</div>
+            ${beanHtml}
+            ${notesHtml}
           </div>
-          <div class="history-meta">${h.coffeeGrams}g coffee · ${h.waterGrams}g water</div>
-          ${beanHtml}
-          ${notesHtml}
         </div>`;
     })
     .join('');
+
+  attachSwipeListeners();
 }
 
 function deleteHistoryEntry(id) {
   const numericId = parseInt(id);
   const wrap = el('hsw-' + numericId);
   if (wrap) {
+    if (!confirm('Delete this brew?')) {
+      snapHistoryCard(wrap, false);
+      return;
+    }
     wrap.style.transition = 'opacity 0.2s, max-height 0.3s 0.15s';
     wrap.style.opacity = '0';
     wrap.style.maxHeight = '0';
@@ -767,53 +807,62 @@ function deleteHistoryEntry(id) {
   }
 }
 
-function attachSwipeListeners() {
-  const SWIPE_THRESHOLD = 60;
-  const REVEAL_WIDTH = 80;
+function snapHistoryCard(wrap, open) {
+  const card = wrap.querySelector('.history-item');
+  wrap.classList.remove('swiping');
+  wrap.classList.toggle('revealed', open);
+  card.style.transition = 'transform 0.2s ease';
+  card.style.transform = open ? `translateX(-${SWIPE_REVEAL_WIDTH}px)` : '';
+}
 
+function attachSwipeListeners() {
   document.querySelectorAll('.history-swipe-wrap').forEach((wrap) => {
     const card = wrap.querySelector('.history-item');
     let startX = 0;
-    let currentX = 0;
-    let revealed = false;
-
-    function snapTo(x, animate = true) {
-      card.style.transition = animate ? 'transform 0.2s ease' : 'none';
-      card.style.transform = `translateX(${x}px)`;
-      revealed = x < 0;
-    }
+    let startY = 0;
+    let baseX = 0;
+    let offset = 0;
+    let direction = null; // null until the gesture is clearly 'swipe' or 'scroll'
 
     card.addEventListener('touchstart', (e) => {
       startX = e.touches[0].clientX;
-      currentX = revealed ? -REVEAL_WIDTH : 0;
-      card.style.transition = 'none';
+      startY = e.touches[0].clientY;
+      baseX = wrap.classList.contains('revealed') ? -SWIPE_REVEAL_WIDTH : 0;
+      offset = baseX;
+      direction = null;
     }, { passive: true });
 
     card.addEventListener('touchmove', (e) => {
-      const dx = e.touches[0].clientX - startX + currentX;
-      const clamped = Math.min(0, Math.max(-REVEAL_WIDTH, dx));
-      card.style.transform = `translateX(${clamped}px)`;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+
+      if (!direction && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+        direction = Math.abs(dx) > Math.abs(dy) ? 'swipe' : 'scroll';
+      }
+      if (direction !== 'swipe') return;
+
+      offset = Math.min(0, Math.max(-SWIPE_REVEAL_WIDTH, baseX + dx));
+      wrap.classList.add('swiping');
+      card.style.transition = 'none';
+      card.style.transform = `translateX(${offset}px)`;
     }, { passive: true });
 
-    card.addEventListener('touchend', (e) => {
-      const dx = e.changedTouches[0].clientX - startX + currentX;
-      if (dx < -SWIPE_THRESHOLD) {
-        snapTo(-REVEAL_WIDTH);
-      } else {
-        snapTo(0);
-      }
+    card.addEventListener('touchend', () => {
+      // A tap on an open card closes it
+      snapHistoryCard(wrap, direction === 'swipe' && offset < -SWIPE_THRESHOLD);
     });
-  });
 
-  document.addEventListener('touchstart', (e) => {
-    if (!e.target.closest('.history-swipe-wrap')) {
-      document.querySelectorAll('.history-item').forEach((card) => {
-        card.style.transition = 'transform 0.2s ease';
-        card.style.transform = 'translateX(0)';
-      });
-    }
-  }, { passive: true });
+    card.addEventListener('touchcancel', () => snapHistoryCard(wrap, false));
+  });
 }
+
+// Touching anywhere else closes an open card
+document.addEventListener('touchstart', (e) => {
+  const touched = e.target.closest('.history-swipe-wrap');
+  document.querySelectorAll('.history-swipe-wrap.revealed').forEach((wrap) => {
+    if (wrap !== touched) snapHistoryCard(wrap, false);
+  });
+}, { passive: true });
 
 function clearHistory() {
   if (!confirm('Clear all brew history?')) return;
@@ -925,6 +974,7 @@ document.addEventListener('click', (e) => {
   switch (action) {
     case 'switch-view':   switchView(target.dataset.view); break;
     case 'use-recipe':    useRecipe(id); break;
+    case 'edit-recipe':   showRecipeEditor(id); break;
     case 'delete-recipe': e.stopPropagation(); deleteRecipe(id); break;
     case 'remove-step':   removeEditorStep(parseInt(target.dataset.idx)); break;
     case 'validate-editor': validateEditor(); break;
