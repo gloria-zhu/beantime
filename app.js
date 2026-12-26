@@ -69,7 +69,8 @@ const state = {
   currentStep: 0,
   phase: 'idle',        // 'idle' | 'pour' | 'wait'
   timerInterval: null,
-  phaseElapsed: 0,
+  phaseStartedAt: 0,    // wall-clock ms at which the current phase began
+  pausedAt: 0,          // wall-clock ms at which the brew was paused
   paused: false,
   sessionTags: [],
   editingRecipeId: null,
@@ -240,10 +241,9 @@ function renderPreviewSteps() {
 function startBrew() {
   if (!state.computedSteps.length) return;
 
-  state.currentStep = 0;
-  state.phase = 'pour';
-  state.phaseElapsed = 0;
   state.paused = false;
+  el('pause-btn').textContent = 'Pause';
+  setPhase(0, 'pour');
 
   // Clear previous session notes
   el('session-notes').value = '';
@@ -257,6 +257,7 @@ function startBrew() {
   updateTimerDisplay();
   startPhaseTimer();
   requestWakeLock();
+  unlockAudio();
 }
 
 function buildStepsTrack() {
@@ -301,7 +302,8 @@ function updateTimerDisplay() {
   const total = state.computedSteps.length;
   const isPour = state.phase === 'pour';
   const phaseDur = isPour ? step.pourSeconds : step.waitSeconds;
-  const remaining = Math.max(0, phaseDur - state.phaseElapsed);
+  const elapsed = Math.floor(phaseElapsedMs() / 1000);
+  const remaining = Math.max(0, phaseDur - elapsed);
   const mins = Math.floor(remaining / 60);
   const secs = remaining % 60;
 
@@ -313,7 +315,7 @@ function updateTimerDisplay() {
   el('timer-status').textContent = isPour ? 'pouring' : 'waiting / draw-down';
 
   const display = el('timer-display');
-  const progress = Math.min(1, state.phaseElapsed / phaseDur);
+  const progress = Math.min(1, elapsed / phaseDur);
 
   if (isPour) {
     display.classList.add('pouring');
@@ -331,38 +333,60 @@ function updateTimerDisplay() {
 
 /* ─── TIMER LOGIC ─── */
 
-function startPhaseTimer() {
-  clearInterval(state.timerInterval);
-  state.timerInterval = setInterval(() => {
-    if (state.paused) return;
+// Elapsed time comes from the wall clock, not from counting ticks. Phones stop
+// timers while the page is suspended, so a tick count falls behind. Date.now()
+// is used because performance.now() can also stop while the device sleeps.
 
-    state.phaseElapsed++;
-    updateTimerDisplay();
+const TICK_MS = 250;
 
-    const step = state.computedSteps[state.currentStep];
-    const phaseDur = state.phase === 'pour' ? step.pourSeconds : step.waitSeconds;
-
-    if (state.phaseElapsed >= phaseDur) {
-      autoAdvance();
-    }
-  }, 1000);
+function setPhase(step, phase, startedAt = Date.now()) {
+  state.currentStep = step;
+  state.phase = phase;
+  state.phaseStartedAt = startedAt;
+  if (state.paused) state.pausedAt = startedAt;
 }
 
-function autoAdvance() {
-  if (state.phase === 'pour') {
-    state.phase = 'wait';
-    state.phaseElapsed = 0;
-    updateTimerDisplay();
-  } else if (state.currentStep < state.computedSteps.length - 1) {
-    state.currentStep++;
-    state.phase = 'pour';
-    state.phaseElapsed = 0;
+function phaseElapsedMs() {
+  const now = state.paused ? state.pausedAt : Date.now();
+  return Math.max(0, now - state.phaseStartedAt);
+}
+
+function phaseDurationMs() {
+  const step = state.computedSteps[state.currentStep];
+  return (state.phase === 'pour' ? step.pourSeconds : step.waitSeconds) * 1000;
+}
+
+function startPhaseTimer() {
+  clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(syncTimer, TICK_MS);
+}
+
+// Moves the brew to where it should be right now, passing through as many
+// phases as have gone by since the last tick.
+function syncTimer() {
+  if (state.phase === 'idle' || state.paused) return;
+
+  const stepBefore = state.currentStep;
+
+  while (phaseElapsedMs() >= phaseDurationMs()) {
+    const endedAt = state.phaseStartedAt + phaseDurationMs();
+
+    if (state.phase === 'pour') {
+      setPhase(state.currentStep, 'wait', endedAt);
+    } else if (state.currentStep < state.computedSteps.length - 1) {
+      setPhase(state.currentStep + 1, 'pour', endedAt);
+    } else {
+      finishBrew();
+      return;
+    }
+  }
+
+  if (state.currentStep !== stepBefore) {
     renderActiveStepsList();
     updatePips();
-    updateTimerDisplay();
-  } else {
-    finishBrew();
+    if (state.phase === 'pour') playPourCue();
   }
+  updateTimerDisplay();
 }
 
 function nextStep() {
@@ -374,12 +398,9 @@ function nextStep() {
   }
 
   if (state.phase === 'pour') {
-    state.phase = 'wait';
-    state.phaseElapsed = 0;
+    setPhase(state.currentStep, 'wait');
   } else {
-    state.currentStep++;
-    state.phase = 'pour';
-    state.phaseElapsed = 0;
+    setPhase(state.currentStep + 1, 'pour');
     renderActiveStepsList();
     updatePips();
   }
@@ -389,12 +410,9 @@ function nextStep() {
 
 function prevStep() {
   if (state.phase === 'wait') {
-    state.phase = 'pour';
-    state.phaseElapsed = 0;
+    setPhase(state.currentStep, 'pour');
   } else if (state.currentStep > 0) {
-    state.currentStep--;
-    state.phase = 'wait';
-    state.phaseElapsed = 0;
+    setPhase(state.currentStep - 1, 'wait');
     renderActiveStepsList();
     updatePips();
   }
@@ -402,9 +420,28 @@ function prevStep() {
 }
 
 function togglePause() {
-  state.paused = !state.paused;
+  if (state.paused) {
+    // Shift the phase start forward so the paused time does not count
+    state.phaseStartedAt += Date.now() - state.pausedAt;
+    state.paused = false;
+  } else {
+    state.pausedAt = Date.now();
+    state.paused = true;
+  }
   el('pause-btn').textContent = state.paused ? 'Resume' : 'Pause';
 }
+
+// Runs when the page becomes visible again. The phone drops the wake lock
+// whenever the page is hidden, so it has to be requested again.
+function onPageVisible() {
+  if (document.visibilityState !== 'visible' || state.phase === 'idle') return;
+  resumeAudio();
+  syncTimer();
+  if (state.phase !== 'idle') requestWakeLock();
+}
+
+document.addEventListener('visibilitychange', onPageVisible);
+window.addEventListener('pageshow', onPageVisible);
 
 function stopBrew() {
   if (!confirm('Stop brewing and return to setup?')) return;
@@ -428,6 +465,7 @@ function resetBrew() {
 
 function finishBrew() {
   clearInterval(state.timerInterval);
+  state.phase = 'idle';
   el('active-timer').style.display = 'none';
   el('timer-done').style.display = 'block';
   el('done-summary').textContent =
@@ -784,17 +822,74 @@ function clearHistory() {
   showToast('History cleared');
 }
 
+/* ─── POUR CUE ─── */
+
+let audioCtx = null;
+
+// Browsers only allow sound after a tap, so this runs from the Start button.
+function unlockAudio() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  try {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    resumeAudio();
+  } catch (e) {
+    // No audio available — the brew still works without sound
+  }
+}
+
+function resumeAudio() {
+  // iOS uses 'interrupted' as well as 'suspended'
+  if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+}
+
+function playPourCue() {
+  // Not supported on iPhone; the sound covers it there
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+
+  if (!audioCtx) return;
+  if (audioCtx.state === 'running') {
+    beep();
+    return;
+  }
+  // Just back from the background: beep once audio restarts, unless that takes
+  // long enough for the cue to be misleading
+  const cueAt = Date.now();
+  audioCtx.resume().then(() => {
+    if (Date.now() - cueAt < 1000) beep();
+  }).catch(() => {});
+}
+
+function beep() {
+  [0, 0.25].forEach((delay) => {
+    const start = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.3, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.2);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(start);
+    osc.stop(start + 0.2);
+  });
+}
+
 /* ─── WAKE LOCK ─── */
 
 let wakeLock = null;
 
 async function requestWakeLock() {
+  if (!('wakeLock' in navigator) || (wakeLock && !wakeLock.released)) return;
   try {
-    if ('wakeLock' in navigator) {
-      wakeLock = await navigator.wakeLock.request('screen');
+    const lock = await navigator.wakeLock.request('screen');
+    // The brew may have ended, or another request won, while this one was pending
+    if (state.phase === 'idle' || (wakeLock && !wakeLock.released)) {
+      lock.release();
+    } else {
+      wakeLock = lock;
     }
   } catch (e) {
-    // Wake Lock not supported or permission denied — fail silently
+    // Permission denied, low battery or page hidden — fail silently
   }
 }
 
@@ -838,6 +933,8 @@ function injectManifest() {
 document.addEventListener('click', (e) => {
   const action = e.target.closest('[data-action]')?.dataset.action;
   if (!action) return;
+
+  resumeAudio(); // iOS may only restart interrupted audio on a tap
 
   const target = e.target.closest('[data-action]');
   const id = target.dataset.id;
