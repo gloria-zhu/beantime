@@ -21,6 +21,7 @@ const APP_FILES = ['./', 'app.js', 'styles.css'];
 // Rarely change. Served from the saved copy, then refreshed for next time.
 const ASSET_FILES = [
   'manifest.webmanifest',
+  'beantime.png',
   'fonts/dm-sans-400-normal.woff2',
   'fonts/dm-sans-500-normal.woff2',
   'fonts/dm-mono-300-normal.woff2',
