@@ -85,7 +85,7 @@
       <div class="steps-list" id="preview-steps"></div>
 
       <div style="margin-top: 1.25rem;">
-        <button class="btn btn-primary btn-full" data-action="start-brew">Start brewing</button>
+        <button class="btn btn-primary btn-full" data-action="open-timer">Start brewing</button>
       </div>
     </div>
 
@@ -102,22 +102,36 @@
         </div>
       </div>
 
+      <div id="ready-controls">
+        <div class="timer-controls">
+          <button class="btn btn-outline" data-action="back-to-setup">← Setup</button>
+          <button class="btn btn-primary" data-action="start-countdown">Start</button>
+        </div>
+      </div>
+
+      <div id="countdown-controls" hidden>
+        <div class="timer-controls one">
+          <button class="btn btn-outline" data-action="cancel-countdown">Cancel</button>
+        </div>
+      </div>
+
       <div class="steps-progress" id="steps-progress">
         <div class="steps-track" id="steps-track"></div>
         <div class="steps-list" id="active-steps-list"></div>
       </div>
 
-      <div class="timer-controls">
-        <button class="btn btn-outline" data-action="prev-step">← Back</button>
-        <button class="btn btn-primary" data-action="next-step" id="next-btn">Next step →</button>
-      </div>
+      <div id="brew-controls" hidden>
+        <div class="timer-controls">
+          <button class="btn btn-outline" data-action="prev-step">← Back</button>
+          <button class="btn btn-primary" data-action="next-step" id="next-btn">Next step →</button>
+        </div>
 
-      <div class="timer-controls three">
-        <button class="btn btn-outline btn-sm" data-action="toggle-pause" id="pause-btn">Pause</button>
-        <button class="btn btn-outline btn-sm" data-action="reset-brew">Reset</button>
-        <button class="btn btn-danger btn-sm" data-action="stop-brew">Stop</button>
+        <div class="timer-controls three">
+          <button class="btn btn-outline btn-sm" data-action="toggle-pause" id="pause-btn">Pause</button>
+          <button class="btn btn-outline btn-sm" data-action="reset-brew">Reset</button>
+          <button class="btn btn-danger btn-sm" data-action="stop-brew">Stop</button>
+        </div>
       </div>
-
     </div>
 
     <!-- Done state -->

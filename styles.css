@@ -662,6 +662,10 @@ textarea {
   margin-bottom: 1rem;
 }
 
+.timer-controls.one {
+  grid-template-columns: 1fr;
+}
+
 .timer-controls.three {
   grid-template-columns: 1fr 1fr 1fr;
 }
