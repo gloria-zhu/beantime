@@ -13,6 +13,7 @@ const STORAGE_KEYS = {
   BEANS:   'pourover_beans',
 };
 
+// A step's `note` shows while pouring and its `waitNote` during draw down.
 const DEFAULT_RECIPES = [
   {
     id: 'kasuya-46',
@@ -62,7 +63,7 @@ const DEFAULT_RECIPES = [
     ratio: 15,
     builtin: true,
     steps: [
-      { name: 'Bloom',        pct: 0.2, pourSeconds: 6,  waitSeconds: 24, note: 'Pour gently and don’t swirl' },
+      { name: 'Bloom',        pct: 0.2, pourSeconds: 6,  waitSeconds: 24, note: 'Pour gently and don’t swirl', waitNote: 'Don’t swirl' },
       { name: 'Second bloom', pct: 0.2, pourSeconds: 6,  waitSeconds: 24, note: 'Same again, to let more gas out' },
       { name: 'Main pour',    pct: 0.6, pourSeconds: 13, waitSeconds: 62, note: 'Pour fast in small circles at the center' },
     ],
@@ -75,11 +76,11 @@ const DEFAULT_RECIPES = [
     ratio: 16.67,
     builtin: true,
     steps: [
-      { name: 'Bloom',       pct: 0.2, pourSeconds: 10, waitSeconds: 35, note: 'Swirl gently right after pouring' },
+      { name: 'Bloom',       pct: 0.2, pourSeconds: 10, waitSeconds: 35, note: 'Swirl gently right after pouring', waitNote: 'Swirl gently' },
       { name: 'Second pour', pct: 0.2, pourSeconds: 15, waitSeconds: 10 },
       { name: 'Third pour',  pct: 0.2, pourSeconds: 10, waitSeconds: 10 },
       { name: 'Fourth pour', pct: 0.2, pourSeconds: 10, waitSeconds: 10 },
-      { name: 'Final pour',  pct: 0.2, pourSeconds: 10, waitSeconds: 60, note: 'Swirl gently, then let it drain' },
+      { name: 'Final pour',  pct: 0.2, pourSeconds: 10, waitSeconds: 60, note: 'Swirl gently right after pouring', waitNote: 'Swirl gently, then let it drain' },
     ],
   },
   {
@@ -92,9 +93,9 @@ const DEFAULT_RECIPES = [
     steps: [
       { name: 'Bloom', pct: 0.1, pourSeconds: 10, waitSeconds: 20 },
       ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-        { name: `Pour ${n}`, pct: 0.1, pourSeconds: 10, waitSeconds: 5, note: 'Let the water drain before the next pour' }
+        { name: `Pour ${n}`, pct: 0.1, pourSeconds: 10, waitSeconds: 5, waitNote: 'Let the water drain before the next pour' }
       )),
-      { name: 'Final pour', pct: 0.1, pourSeconds: 10, waitSeconds: 50, note: 'Let it drain completely' },
+      { name: 'Final pour', pct: 0.1, pourSeconds: 10, waitSeconds: 50, waitNote: 'Let it drain completely' },
     ],
   },
   {
@@ -109,7 +110,7 @@ const DEFAULT_RECIPES = [
       { name: 'Center pour', pct: 0.267, pourSeconds: 15, waitSeconds: 5,  note: 'Keep the pour in the center' },
       { name: 'Third pour',  pct: 0.2,   pourSeconds: 10, waitSeconds: 10, note: 'Pour in a spiral' },
       { name: 'Fourth pour', pct: 0.2,   pourSeconds: 10, waitSeconds: 10, note: 'Pour in a spiral' },
-      { name: 'Final pour',  pct: 0.2,   pourSeconds: 10, waitSeconds: 50, note: 'Pour in a spiral, then let it drain' },
+      { name: 'Final pour',  pct: 0.2,   pourSeconds: 10, waitSeconds: 50, note: 'Pour in a spiral', waitNote: 'Let it drain' },
     ],
   },
 ];
@@ -263,6 +264,7 @@ function computeSteps() {
     pourSeconds: s.pourSeconds,
     waitSeconds: s.waitSeconds,
     note: s.note || '',
+    waitNote: s.waitNote || '',
     idx: i,
   }));
 
@@ -382,11 +384,10 @@ function updateTimerDisplay() {
   const secs = remaining % 60;
 
   el('step-label').textContent = `Step ${state.currentStep + 1} of ${total}`;
-  el('step-name').textContent = step.name;
   el('pour-amount').innerHTML = `${step.cumulativeGrams} <span>g</span>`;
-  el('pour-this-step').textContent = `+${step.grams}g this pour`;
-  el('step-note').textContent = step.note;
-  el('step-note').hidden = !step.note;
+  el('pour-amount').classList.toggle('long', step.cumulativeGrams >= 1000);
+  el('pour-this-step').textContent = isPour ? `+${step.grams}g this pour` : '';
+  el('step-note').textContent = isPour ? step.note : step.waitNote;
   el('timer-clock').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
   el('timer-status').textContent = isPour ? 'pouring' : 'draw down';
 

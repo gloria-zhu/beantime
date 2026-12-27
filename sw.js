@@ -23,6 +23,7 @@ const ASSET_FILES = [
   'manifest.webmanifest',
   'fonts/dm-sans-400-normal.woff2',
   'fonts/dm-sans-500-normal.woff2',
+  'fonts/dm-sans-600-normal.woff2',
   'fonts/dm-mono-300-normal.woff2',
   'fonts/dm-mono-400-normal.woff2',
   'fonts/dm-mono-500-normal.woff2',
