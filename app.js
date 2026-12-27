@@ -218,6 +218,7 @@ function switchView(view) {
 
   if (view === 'recipes') renderRecipesView();
   if (view === 'history') renderHistory();
+  window.scrollTo(0, 0);
 }
 
 /* ─── RECIPE SELECT ─── */
@@ -367,6 +368,7 @@ function backToSetup() {
   el('active-timer').style.display = 'none';
   computeSteps();
   releaseWakeLock();
+  window.scrollTo(0, 0);
 }
 
 function buildStepsTrack() {
@@ -591,6 +593,7 @@ function resetBrew() {
   computeSteps();
 
   releaseWakeLock();
+  window.scrollTo(0, 0);
 }
 
 function finishBrew() {
@@ -601,6 +604,7 @@ function finishBrew() {
   el('done-summary').textContent =
     `${state.currentRecipe.name} — ${state.waterGrams}g water, ${state.coffeeGrams}g coffee`;
   releaseWakeLock();
+  window.scrollTo(0, 0);
 }
 
 function saveSession() {
