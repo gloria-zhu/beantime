@@ -388,7 +388,7 @@ function updateTimerDisplay() {
   el('step-note').textContent = step.note;
   el('step-note').hidden = !step.note;
   el('timer-clock').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
-  el('timer-status').textContent = isPour ? 'pouring' : 'waiting / draw-down';
+  el('timer-status').textContent = isPour ? 'pouring' : 'draw down';
 
   const display = el('timer-display');
   display.classList.toggle('waiting', !isPour);
