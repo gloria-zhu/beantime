@@ -24,6 +24,13 @@
   src: url('fonts/dm-sans-500-normal.woff2') format('woff2');
 }
 @font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/dm-sans-600-normal.woff2') format('woff2');
+}
+@font-face {
   font-family: 'DM Mono';
   font-style: normal;
   font-weight: 300;
@@ -373,7 +380,7 @@ textarea {
 .timer-display {
   background: var(--ink);
   border-radius: 16px;
-  padding: 2rem 1.5rem;
+  padding: 2rem 1rem 1.25rem;
   text-align: center;
   margin-bottom: 1rem;
   color: var(--warm-white);
@@ -398,58 +405,64 @@ textarea {
   transform: scaleX(var(--progress, 0));
 }
 
-.step-label {
-  font-size: 11px;
-  letter-spacing: 0.1em;
+.timer-status {
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.4;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.5);
-  margin-bottom: 0.5rem;
 }
 
-.step-name {
-  font-family: 'DM Serif Display', serif;
-  font-size: 1.4rem;
-  color: var(--copper-light);
-  margin-bottom: 1.5rem;
-}
-
+/* Sized to be read from across the counter; scales down on narrow phones. */
 .pour-amount {
   font-family: 'DM Mono', monospace;
-  font-size: 4rem;
+  font-size: clamp(5rem, 26vw, 6.5rem);
   font-weight: 300;
   line-height: 1;
+  white-space: nowrap;
+  margin-top: 5.5rem;
   color: var(--warm-white);
 }
 
+/* 1000g and up needs room for a fourth digit. The taller line keeps the card
+   the same height. */
+.pour-amount.long {
+  font-size: clamp(4rem, 20.8vw, 5.2rem);
+  line-height: 1.25;
+}
+
 .pour-amount span {
-  font-size: 1.2rem;
+  font-size: 2rem;
   color: rgba(255, 255, 255, 0.5);
-}
-
-.pour-this-step {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.5);
-  margin-top: 0.25rem;
-}
-
-.step-note {
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.75);
-  margin-top: 0.5rem;
 }
 
 .timer-clock {
   font-family: 'DM Mono', monospace;
-  font-size: 1.5rem;
-  margin-top: 1rem;
+  font-size: 2.25rem;
+  line-height: 1;
+  margin-top: 2.5rem;
   color: var(--copper-light);
 }
 
-.timer-status {
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin-top: 0.5rem;
+/* Always takes up a line, so the card keeps its height on steps with no note */
+.step-note {
+  font-size: 14px;
+  line-height: 1.4;
+  min-height: 1.4em;
+  margin: 1.25rem 0;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.timer-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1.25rem 0.6rem 0;
+  border-top: 1.5px solid currentColor;
+  font-size: clamp(0.95rem, 4.6vw, 1.2rem);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
   color: rgba(255, 255, 255, 0.5);
 }
 
@@ -467,7 +480,7 @@ textarea {
   color: var(--copper-dark);
 }
 
-.timer-display.waiting :is(.step-label, .step-name, .pour-amount span, .pour-this-step, .step-note, .timer-status) {
+.timer-display.waiting :is(.timer-status, .pour-amount span, .step-note, .timer-footer) {
   color: var(--ink-mid);
 }
 
@@ -996,7 +1009,6 @@ textarea {
 @media (max-width: 480px) {
   .form-row             { grid-template-columns: 1fr; }
   .brew-inputs          { grid-template-columns: 1fr 1fr; }
-  .pour-amount          { font-size: 3rem; }
   .pour-step-row        { grid-template-columns: 1fr 1fr; }
   .pour-step-row .col-name { grid-column: 1 / -1; }
 }

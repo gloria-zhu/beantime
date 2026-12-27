@@ -382,11 +382,10 @@ function updateTimerDisplay() {
   const secs = remaining % 60;
 
   el('step-label').textContent = `Step ${state.currentStep + 1} of ${total}`;
-  el('step-name').textContent = step.name;
   el('pour-amount').innerHTML = `${step.cumulativeGrams} <span>g</span>`;
+  el('pour-amount').classList.toggle('long', step.cumulativeGrams >= 1000);
   el('pour-this-step').textContent = `+${step.grams}g this pour`;
   el('step-note').textContent = step.note;
-  el('step-note').hidden = !step.note;
   el('timer-clock').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
   el('timer-status').textContent = isPour ? 'pouring' : 'draw down';
 
