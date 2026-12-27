@@ -88,6 +88,9 @@
   --active-blue:  #2D5A8B;
   --active-blue-bg:#E5EFF8;
 
+  /* Timer while waiting for draw-down */
+  --waiting-bg:   #D6D3D1;
+
   /* Warning (validation) */
   --warning-bg:   #FFF8E7;
   --warning-border:rgba(160, 115, 0, 0.2);
@@ -441,6 +444,20 @@ textarea {
   text-transform: uppercase;
   margin-top: 0.5rem;
   color: rgba(255, 255, 255, 0.4);
+}
+
+/* Grayed out between pours. Text goes dark to stay readable on the gray, and
+   there is no transition because the text would fade through the background. */
+.timer-display.waiting {
+  background: var(--waiting-bg);
+}
+
+.timer-display.waiting :is(.pour-amount, .timer-clock) {
+  color: var(--ink);
+}
+
+.timer-display.waiting :is(.step-label, .step-name, .pour-amount span, .pour-this-step, .step-note, .timer-status) {
+  color: var(--ink-mid);
 }
 
 .timer-done {

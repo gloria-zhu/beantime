@@ -391,6 +391,7 @@ function updateTimerDisplay() {
   el('timer-status').textContent = isPour ? 'pouring' : 'waiting / draw-down';
 
   const display = el('timer-display');
+  display.classList.toggle('waiting', !isPour);
   const progress = Math.min(1, elapsed / phaseDur);
 
   if (isPour) {
