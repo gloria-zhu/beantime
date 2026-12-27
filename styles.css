@@ -458,8 +458,8 @@ textarea {
   justify-content: space-between;
   gap: 0.75rem;
   padding: 1.25rem 0.6rem 0;
-  border-top: 1.5px solid currentColor;
-  font-size: clamp(0.95rem, 4.6vw, 1.2rem);
+  border-top: 1.5px solid rgba(255, 255, 255, 0.25);
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
   white-space: nowrap;
@@ -482,6 +482,10 @@ textarea {
 
 .timer-display.waiting :is(.timer-status, .pour-amount span, .step-note, .timer-footer) {
   color: var(--ink-mid);
+}
+
+.timer-display.waiting .timer-footer {
+  border-top-color: rgba(68, 64, 60, 0.5);
 }
 
 .timer-done {
