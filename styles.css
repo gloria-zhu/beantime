@@ -687,6 +687,19 @@ textarea {
   grid-template-columns: 1fr 1fr 1fr;
 }
 
+/* Before the brew starts there is nothing to pause, skip or stop */
+.reset-only .btn:not([data-action="reset-brew"]) {
+  display: none;
+}
+
+.reset-only .timer-controls:not(.three) {
+  display: none;
+}
+
+.reset-only .timer-controls.three {
+  grid-template-columns: 1fr;
+}
+
 /* ─── BREW VIEW: SESSION LOG ─── */
 .session-note-section {
   margin-top: 1rem;

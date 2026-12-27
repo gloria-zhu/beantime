@@ -210,10 +210,6 @@ function showToast(msg) {
 /* ─── NAVIGATION ─── */
 
 function switchView(view) {
-  // Tapping Brew again before the brew has started goes back to setup
-  const alreadyOpen = el('view-' + view).classList.contains('active');
-  if (view === 'brew' && alreadyOpen && brewNotStarted()) backToSetup();
-
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
 
@@ -431,7 +427,7 @@ function updateTimerDisplay() {
     ? 'ready'
     : isCountdown ? 'starting in' : isPour ? 'pouring' : 'draw down';
 
-  el('brew-controls').hidden = brewNotStarted();
+  el('brew-controls').classList.toggle('reset-only', brewNotStarted());
 
   const display = el('timer-display');
   display.classList.toggle('waiting', !isPour);
@@ -1103,7 +1099,7 @@ document.addEventListener('click', (e) => {
     case 'next-step':     nextStep(); break;
     case 'prev-step':     prevStep(); break;
     case 'toggle-pause':  togglePause(); break;
-    case 'reset-brew':    resetBrew(); break;
+    case 'reset-brew':    brewNotStarted() ? backToSetup() : resetBrew(); break;
     case 'stop-brew':     stopBrew(); break;
     case 'save-session':  saveSession(); break;
     case 'show-editor':   showRecipeEditor(); break;
