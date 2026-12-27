@@ -210,6 +210,10 @@ function showToast(msg) {
 /* ─── NAVIGATION ─── */
 
 function switchView(view) {
+  // Tapping Brew again before the brew has started goes back to setup
+  const alreadyOpen = el('view-' + view).classList.contains('active');
+  if (view === 'brew' && alreadyOpen && brewNotStarted()) backToSetup();
+
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
 
@@ -349,13 +353,6 @@ function startCountdown() {
   unlockAudio();
 }
 
-function cancelCountdown() {
-  clearInterval(state.timerInterval);
-  setPhase(0, 'ready');
-  updateTimerDisplay();
-  releaseWakeLock();
-}
-
 function brewNotStarted() {
   return state.phase === 'ready' || state.phase === 'countdown';
 }
@@ -413,7 +410,7 @@ function updateTimerDisplay() {
   const total = state.computedSteps.length;
   const isReady = state.phase === 'ready';
   const isCountdown = state.phase === 'countdown';
-  // Before the brew starts, the card previews the first pour
+  // The countdown already shows the first pour along the bottom of the card
   const isPour = state.phase !== 'wait';
   const phaseDur = isPour ? step.pourSeconds : step.waitSeconds;
   const elapsed = brewNotStarted() ? 0 : Math.floor(phaseElapsedMs() / 1000);
@@ -434,12 +431,11 @@ function updateTimerDisplay() {
     ? 'ready'
     : isCountdown ? 'starting in' : isPour ? 'pouring' : 'draw down';
 
-  el('ready-controls').hidden = !isReady;
-  el('countdown-controls').hidden = !isCountdown;
   el('brew-controls').hidden = brewNotStarted();
 
   const display = el('timer-display');
   display.classList.toggle('waiting', !isPour);
+  display.classList.toggle('ready', isReady);
   const progress = Math.min(1, elapsed / phaseDur);
 
   if (isPour) {
@@ -1104,8 +1100,6 @@ document.addEventListener('click', (e) => {
     case 'validate-editor': validateEditor(); break;
     case 'open-timer':    openTimer(); break;
     case 'start-countdown': startCountdown(); break;
-    case 'cancel-countdown': cancelCountdown(); break;
-    case 'back-to-setup': backToSetup(); break;
     case 'next-step':     nextStep(); break;
     case 'prev-step':     prevStep(); break;
     case 'toggle-pause':  togglePause(); break;
