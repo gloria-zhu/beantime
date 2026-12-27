@@ -69,16 +69,18 @@
   /* Text */
   --ink:          #1C1917;
   --ink-mid:      #44403C;
-  --ink-light:    #78716C;
+  --ink-light:    #645D58;
 
   /* Brand / accent */
   --copper:       #A0522D;
+  --copper-dark:  #874323;
   --copper-light: #C47840;
   --copper-pale:  #F0E0D0;
 
   /* Borders */
   --border:       rgba(28, 25, 23, 0.12);
   --border-strong:rgba(28, 25, 23, 0.22);
+  --border-field: #7F7771;
 
   /* Semantic */
   --success:      #3D6B47;
@@ -87,6 +89,9 @@
   --danger-bg:    #F5E8E8;
   --active-blue:  #2D5A8B;
   --active-blue-bg:#E5EFF8;
+
+  /* Timer while waiting for draw-down */
+  --waiting-bg:   #D6D3D1;
 
   /* Warning (validation) */
   --warning-bg:   #FFF8E7;
@@ -215,7 +220,7 @@ select {
   width: 100%;
   padding: 0.6rem 0.85rem;
   background: var(--cream);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-field);
   border-radius: 8px;
   font-family: 'DM Sans', sans-serif;
   font-size: 14px;
@@ -228,6 +233,11 @@ input:focus,
 textarea:focus,
 select:focus {
   border-color: var(--copper);
+}
+
+::placeholder {
+  color: var(--ink-light);
+  opacity: 1;
 }
 
 textarea {
@@ -269,8 +279,8 @@ textarea {
 }
 
 .btn-primary:hover {
-  background: var(--copper-light);
-  border-color: var(--copper-light);
+  background: var(--copper-dark);
+  border-color: var(--copper-dark);
 }
 
 .btn-outline {
@@ -328,7 +338,7 @@ textarea {
 
 .big-input-wrap {
   background: var(--cream-dark);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-field);
   border-radius: 10px;
   padding: 0.85rem 1rem;
 }
@@ -418,7 +428,7 @@ textarea {
 
 .pour-this-step {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.5);
   margin-top: 0.25rem;
 }
 
@@ -440,7 +450,25 @@ textarea {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   margin-top: 0.5rem;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Grayed out between pours. Text goes dark to stay readable on the gray, and
+   there is no transition because the text would fade through the background. */
+.timer-display.waiting {
+  background: var(--waiting-bg);
+}
+
+.timer-display.waiting .pour-amount {
+  color: var(--ink);
+}
+
+.timer-display.waiting .timer-clock {
+  color: var(--copper-dark);
+}
+
+.timer-display.waiting :is(.step-label, .step-name, .pour-amount span, .pour-this-step, .step-note, .timer-status) {
+  color: var(--ink-mid);
 }
 
 .timer-done {
@@ -506,8 +534,11 @@ textarea {
 }
 
 .step-row.step-done {
-  opacity: 0.5;
   background: var(--cream-dark);
+}
+
+.step-row.step-done :is(.step-row-name, .step-row-grams) {
+  color: var(--ink-light);
 }
 
 .step-row.step-active {
@@ -516,7 +547,7 @@ textarea {
 }
 
 .step-row.step-active .step-row-num {
-  color: var(--copper);
+  color: var(--copper-dark);
 }
 
 .step-row-num {
@@ -670,7 +701,7 @@ textarea {
 
 .badge-builtin {
   background: var(--copper-pale);
-  color: var(--copper);
+  color: var(--copper-dark);
 }
 
 .badge-custom {
