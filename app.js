@@ -289,7 +289,7 @@ function renderRatioInfo() {
   const ratio = (state.waterGrams / state.coffeeGrams).toFixed(1);
   const n = state.computedSteps.length;
   el('ratio-display').textContent =
-    `Ratio 1:${ratio} — ${n} pour${n !== 1 ? 's' : ''} — ${state.waterGrams}g total`;
+    `1:${ratio} — ${n} pour${n !== 1 ? 's' : ''} — ${state.waterGrams}g total`;
 
   const guide = state.currentRecipe.guide || '';
   el('recipe-guide').textContent = guide;

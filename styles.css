@@ -203,7 +203,8 @@ nav {
 }
 
 /* ─── FORM ELEMENTS ─── */
-label {
+label,
+.field-label {
   display: block;
   font-size: 12px;
   font-weight: 500;
@@ -227,6 +228,17 @@ select {
   color: var(--ink);
   outline: none;
   transition: border-color 0.15s;
+}
+
+/* Browsers pin their own arrow to the edge, so draw one that lines up with the field padding */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231C1917' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  text-overflow: ellipsis;
 }
 
 input:focus,
@@ -333,7 +345,7 @@ textarea {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1rem;
 }
 
 .big-input-wrap {
@@ -341,10 +353,6 @@ textarea {
   border: 1px solid var(--border-field);
   border-radius: 10px;
   padding: 0.85rem 1rem;
-}
-
-.big-input-wrap label {
-  margin-bottom: 0.25rem;
 }
 
 .big-input-wrap input {
@@ -949,7 +957,6 @@ textarea {
   padding: 0.75rem 1rem;
   font-size: 12px;
   color: var(--ink-mid);
-  margin-bottom: 1rem;
   font-family: 'DM Mono', monospace;
 }
 
