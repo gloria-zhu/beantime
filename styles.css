@@ -546,6 +546,39 @@ textarea {
   gap: 6px;
 }
 
+/* Pour steps on the setup screen. The running timer uses .step-row below. */
+.pour-card {
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.pour-card-details {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-top: 1rem;
+  white-space: nowrap;
+}
+
+.pour-card strong {
+  font-weight: 600;
+}
+
+.arrow-icon {
+  width: 18px;
+  height: 10px;
+  margin: 0 1px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .step-row {
   display: flex;
   align-items: center;

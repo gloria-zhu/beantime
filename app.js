@@ -121,6 +121,10 @@ const SWIPE_THRESHOLD = 60;
 
 const VIEWS = ['brew', 'recipes', 'history'];
 
+// Drawn rather than typed because the site's fonts have no arrow character.
+const ARROW_ICON =
+  '<svg class="arrow-icon" viewBox="0 0 18 10" role="img" aria-label="to"><path d="M1 5h16M13 1l4 4-4 4"/></svg>';
+
 /* ─── STATE ─── */
 
 const state = {
@@ -302,11 +306,12 @@ function renderPreviewSteps() {
   el('preview-steps').innerHTML = state.computedSteps
     .map(
       (s, i) => `
-      <div class="step-row">
-        <div class="step-row-num">${i + 1}</div>
-        <div class="step-row-name">${s.name}</div>
-        <div class="step-row-grams">+${s.grams}g → <strong>${s.cumulativeGrams}g</strong></div>
-        <div class="step-row-time">${s.pourSeconds}s pour / ${s.waitSeconds}s wait</div>
+      <div class="pour-card">
+        <div>${i + 1} - ${s.name}</div>
+        <div class="pour-card-details">
+          <div>+${s.grams} ${ARROW_ICON} <strong>${s.cumulativeGrams}g</strong></div>
+          <div>${s.pourSeconds}s pour / ${s.waitSeconds}s wait</div>
+        </div>
       </div>`
     )
     .join('');
