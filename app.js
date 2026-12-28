@@ -134,7 +134,7 @@ const state = {
   waterGrams: 300,
   computedSteps: [],
   currentStep: 0,
-  phase: 'idle',        // 'idle' | 'pour' | 'wait'
+  phase: 'idle',        // 'idle' | 'ready' | 'countdown' | 'pour' | 'wait'
   timerInterval: null,
   phaseStartedAt: 0,    // wall-clock ms at which the current phase began
   pausedAt: 0,          // wall-clock ms at which the brew was paused
@@ -218,6 +218,7 @@ function switchView(view) {
 
   if (view === 'recipes') renderRecipesView();
   if (view === 'history') renderHistory();
+  window.scrollTo(0, 0);
 }
 
 /* ─── RECIPE SELECT ─── */
@@ -319,12 +320,13 @@ function renderPreviewSteps() {
 
 /* ─── BREW SESSION ─── */
 
-function startBrew() {
+// Opens the timer on the first step. Nothing runs until Start is tapped.
+function openTimer() {
   if (!state.computedSteps.length) return;
 
   state.paused = false;
   el('pause-btn').textContent = 'Pause';
-  setPhase(0, 'pour');
+  setPhase(0, 'ready');
 
   // Clear previous session notes
   el('session-notes').value = '';
@@ -336,9 +338,30 @@ function startBrew() {
   buildStepsTrack();
   renderActiveStepsList();
   updateTimerDisplay();
+  window.scrollTo(0, 0);
+}
+
+function startCountdown() {
+  setPhase(0, 'countdown');
+  updateTimerDisplay();
   startPhaseTimer();
   requestWakeLock();
   unlockAudio();
+}
+
+function brewNotStarted() {
+  return state.phase === 'ready' || state.phase === 'countdown';
+}
+
+// Leaves the timer before the brew has started, keeping what was entered.
+function backToSetup() {
+  clearInterval(state.timerInterval);
+  state.phase = 'idle';
+  el('setup-panel').style.display = 'block';
+  el('active-timer').style.display = 'none';
+  computeSteps();
+  releaseWakeLock();
+  window.scrollTo(0, 0);
 }
 
 function buildStepsTrack() {
@@ -381,23 +404,34 @@ function renderActiveStepsList() {
 function updateTimerDisplay() {
   const step = state.computedSteps[state.currentStep];
   const total = state.computedSteps.length;
-  const isPour = state.phase === 'pour';
+  const isReady = state.phase === 'ready';
+  const isCountdown = state.phase === 'countdown';
+  // The countdown already shows the first pour along the bottom of the card
+  const isPour = state.phase !== 'wait';
   const phaseDur = isPour ? step.pourSeconds : step.waitSeconds;
-  const elapsed = Math.floor(phaseElapsedMs() / 1000);
+  const elapsed = brewNotStarted() ? 0 : Math.floor(phaseElapsedMs() / 1000);
   const remaining = Math.max(0, phaseDur - elapsed);
   const mins = Math.floor(remaining / 60);
   const secs = remaining % 60;
 
   el('step-label').textContent = `Step ${state.currentStep + 1} of ${total}`;
-  el('pour-amount').innerHTML = `${step.cumulativeGrams} <span>g</span>`;
-  el('pour-amount').classList.toggle('long', step.cumulativeGrams >= 1000);
+  el('pour-amount').innerHTML = isCountdown
+    ? Math.max(1, Math.ceil((COUNTDOWN_MS - phaseElapsedMs()) / 1000))
+    : `${step.cumulativeGrams} <span>g</span>`;
+  el('pour-amount').classList.toggle('long', !isCountdown && step.cumulativeGrams >= 1000);
   el('pour-this-step').textContent = isPour ? `+${step.grams}g this pour` : '';
   el('step-note').textContent = isPour ? step.note : step.waitNote;
   el('timer-clock').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
-  el('timer-status').textContent = isPour ? 'pouring' : 'draw down';
+  el('timer-clock').style.visibility = isCountdown ? 'hidden' : '';
+  el('timer-status').textContent = isReady
+    ? 'ready'
+    : isCountdown ? 'starting in' : isPour ? 'pouring' : 'draw down';
+
+  el('brew-controls').classList.toggle('reset-only', brewNotStarted());
 
   const display = el('timer-display');
   display.classList.toggle('waiting', !isPour);
+  display.classList.toggle('ready', isReady);
   const progress = Math.min(1, elapsed / phaseDur);
 
   if (isPour) {
@@ -421,6 +455,7 @@ function updateTimerDisplay() {
 // is used because performance.now() can also stop while the device sleeps.
 
 const TICK_MS = 250;
+const COUNTDOWN_MS = 3000;
 
 function setPhase(step, phase, startedAt = Date.now()) {
   state.currentStep = step;
@@ -435,6 +470,7 @@ function phaseElapsedMs() {
 }
 
 function phaseDurationMs() {
+  if (state.phase === 'countdown') return COUNTDOWN_MS;
   const step = state.computedSteps[state.currentStep];
   return (state.phase === 'pour' ? step.pourSeconds : step.waitSeconds) * 1000;
 }
@@ -447,14 +483,17 @@ function startPhaseTimer() {
 // Moves the brew to where it should be right now, passing through as many
 // phases as have gone by since the last tick.
 function syncTimer() {
-  if (state.phase === 'idle' || state.paused) return;
+  if (state.phase === 'idle' || state.phase === 'ready' || state.paused) return;
 
   const stepBefore = state.currentStep;
+  const wasCountdown = state.phase === 'countdown';
 
   while (phaseElapsedMs() >= phaseDurationMs()) {
     const endedAt = state.phaseStartedAt + phaseDurationMs();
 
-    if (state.phase === 'pour') {
+    if (state.phase === 'countdown') {
+      setPhase(0, 'pour', endedAt);
+    } else if (state.phase === 'pour') {
       setPhase(state.currentStep, 'wait', endedAt);
     } else if (state.currentStep < state.computedSteps.length - 1) {
       setPhase(state.currentStep + 1, 'pour', endedAt);
@@ -467,8 +506,8 @@ function syncTimer() {
   if (state.currentStep !== stepBefore) {
     renderActiveStepsList();
     updatePips();
-    if (state.phase === 'pour') playPourCue();
   }
+  if ((wasCountdown || state.currentStep !== stepBefore) && state.phase === 'pour') playPourCue();
   updateTimerDisplay();
 }
 
@@ -517,7 +556,8 @@ function togglePause() {
 // Runs when the page becomes visible again. The phone drops the wake lock
 // whenever the page is hidden, so it has to be requested again.
 function onPageVisible() {
-  if (document.visibilityState !== 'visible' || state.phase === 'idle') return;
+  if (document.visibilityState !== 'visible') return;
+  if (state.phase === 'idle' || state.phase === 'ready') return;
   resumeAudio();
   syncTimer();
   if (state.phase !== 'idle') requestWakeLock();
@@ -545,6 +585,7 @@ function resetBrew() {
   computeSteps();
 
   releaseWakeLock();
+  window.scrollTo(0, 0);
 }
 
 function finishBrew() {
@@ -555,6 +596,7 @@ function finishBrew() {
   el('done-summary').textContent =
     `${state.currentRecipe.name} — ${state.waterGrams}g water, ${state.coffeeGrams}g coffee`;
   releaseWakeLock();
+  window.scrollTo(0, 0);
 }
 
 function saveSession() {
@@ -647,6 +689,7 @@ function renderRecipesView() {
 }
 
 function useRecipe(id) {
+  if (brewNotStarted()) backToSetup();
   el('recipe-select').value = id;
   state.currentRecipe = state.recipes.find((r) => r.id === id);
   switchView('brew');
@@ -790,6 +833,7 @@ function saveRecipe() {
   // Keep the Brew tab in sync when the selected recipe was edited. A brew in
   // progress keeps its steps; resetBrew() picks up the new ones afterwards.
   if (state.currentRecipe.id === id) {
+    if (brewNotStarted()) backToSetup();
     const ratioChanged = state.currentRecipe.ratio !== ratio;
     state.currentRecipe = recipe;
     if (state.phase === 'idle') {
@@ -947,7 +991,7 @@ function clearHistory() {
 
 let audioCtx = null;
 
-// Browsers only allow sound after a tap, so this runs from the Start button.
+// Browsers only allow sound after a tap, so this runs from the timer's Start button.
 function unlockAudio() {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
@@ -1004,7 +1048,7 @@ async function requestWakeLock() {
   try {
     const lock = await navigator.wakeLock.request('screen');
     // The brew may have ended, or another request won, while this one was pending
-    if (state.phase === 'idle' || (wakeLock && !wakeLock.released)) {
+    if (state.phase === 'idle' || state.phase === 'ready' || (wakeLock && !wakeLock.released)) {
       lock.release();
     } else {
       wakeLock = lock;
@@ -1050,11 +1094,12 @@ document.addEventListener('click', (e) => {
     case 'delete-recipe': e.stopPropagation(); deleteRecipe(id); break;
     case 'remove-step':   removeEditorStep(parseInt(target.dataset.idx)); break;
     case 'validate-editor': validateEditor(); break;
-    case 'start-brew':    startBrew(); break;
+    case 'open-timer':    openTimer(); break;
+    case 'start-countdown': startCountdown(); break;
     case 'next-step':     nextStep(); break;
     case 'prev-step':     prevStep(); break;
     case 'toggle-pause':  togglePause(); break;
-    case 'reset-brew':    resetBrew(); break;
+    case 'reset-brew':    brewNotStarted() ? backToSetup() : resetBrew(); break;
     case 'stop-brew':     stopBrew(); break;
     case 'save-session':  saveSession(); break;
     case 'show-editor':   showRecipeEditor(); break;

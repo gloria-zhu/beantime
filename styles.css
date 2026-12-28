@@ -474,6 +474,27 @@ textarea {
   color: rgba(255, 255, 255, 0.5);
 }
 
+/* Before the brew starts, the card shows only its status and the Start button.
+   The rest is hidden but keeps its space, so the card never changes height. */
+.timer-start {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 11rem;
+  padding: 1.25rem 2rem;
+  font-size: 1.5rem;
+}
+
+.timer-display.ready .timer-start {
+  display: block;
+}
+
+.timer-display.ready :is(.pour-amount, .timer-clock, .step-note, .timer-footer) {
+  visibility: hidden;
+}
+
 /* Grayed out between pours. Text goes dark to stay readable on the gray, and
    there is no transition because the text would fade through the background. */
 .timer-display.waiting {
@@ -664,6 +685,19 @@ textarea {
 
 .timer-controls.three {
   grid-template-columns: 1fr 1fr 1fr;
+}
+
+/* Before the brew starts there is nothing to pause, skip or stop */
+.reset-only .btn:not([data-action="reset-brew"]) {
+  display: none;
+}
+
+.reset-only .timer-controls:not(.three) {
+  display: none;
+}
+
+.reset-only .timer-controls.three {
+  grid-template-columns: 1fr;
 }
 
 /* ─── BREW VIEW: SESSION LOG ─── */
