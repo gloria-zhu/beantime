@@ -221,6 +221,20 @@ function switchView(view) {
   window.scrollTo(0, 0);
 }
 
+// The logo opens the setup screen. Asks first if that would lose a brew.
+function goHome() {
+  if (brewNotStarted()) {
+    backToSetup();
+  } else if (state.phase !== 'idle') {
+    if (!confirm('Stop brewing and return to setup?')) return;
+    resetBrew();
+  } else if (el('timer-done').style.display === 'block') {
+    if (!confirm('Return to setup without saving this brew?')) return;
+    resetBrew();
+  }
+  switchView('brew');
+}
+
 /* ─── RECIPE SELECT ─── */
 
 function renderRecipeSelect() {
@@ -1089,6 +1103,7 @@ document.addEventListener('click', (e) => {
 
   switch (action) {
     case 'switch-view':   switchView(target.dataset.view); break;
+    case 'go-home':       goHome(); break;
     case 'use-recipe':    useRecipe(id); break;
     case 'edit-recipe':   showRecipeEditor(id); break;
     case 'delete-recipe': e.stopPropagation(); deleteRecipe(id); break;
