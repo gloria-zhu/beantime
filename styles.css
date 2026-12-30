@@ -223,6 +223,7 @@ label,
 
 input[type="text"],
 input[type="number"],
+input[type="password"],
 textarea,
 select {
   width: 100%;
@@ -999,6 +1000,114 @@ textarea {
   margin-top: 0.5rem;
 }
 
+/* ─── BEANS ─── */
+.bean-field {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.bean-field input {
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.bean-field .btn {
+  padding: 0.6rem 0.85rem;
+  white-space: nowrap;
+}
+
+.bean-actions,
+.bean-card-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.bean-form-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.bean-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.bean-grid-wide {
+  grid-column: 1 / -1;
+}
+
+.bean-brand {
+  font-size: 13px;
+  color: var(--ink-mid);
+}
+
+.bean-details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  margin-top: 0.75rem;
+  font-size: 13px;
+}
+
+.bean-details dt {
+  color: var(--ink-light);
+}
+
+.bean-details dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.bean-card-buttons {
+  margin-top: 1rem;
+}
+
+.scan-status {
+  padding: 0.6rem 1rem;
+  margin-bottom: 1rem;
+  background: var(--success-bg);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--success);
+}
+
+.scan-status.busy {
+  background: var(--copper-pale);
+  color: var(--copper-dark);
+}
+
+.scan-status.error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.help-text {
+  margin-bottom: 1rem;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-mid);
+}
+
+.help-text a {
+  color: var(--copper-dark);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* .btn and .card set display, which would otherwise win over the attribute */
+[hidden] {
+  display: none !important;
+}
+
 /* ─── EMPTY STATE ─── */
 .empty-state {
   text-align: center;
@@ -1086,6 +1195,7 @@ textarea {
 
 /* ─── RESPONSIVE ─── */
 @media (max-width: 480px) {
+  .nav-btn              { flex: 1; padding-inline: 0.25rem; }
   .form-row             { grid-template-columns: 1fr; }
   .brew-inputs          { grid-template-columns: 1fr 1fr; }
   .pour-step-row        { grid-template-columns: 1fr 1fr; }
