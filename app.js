@@ -10,7 +10,9 @@
 const STORAGE_KEYS = {
   RECIPES: 'pourover_recipes',
   HISTORY: 'pourover_history',
-  BEANS:   'pourover_beans',
+  BEANS:   'pourover_beans',         // names typed on the Brew tab, for autocomplete
+  BEAN_DETAILS: 'pourover_bean_details',
+  API_KEY: 'pourover_anthropic_key',
 };
 
 // A step's `note` shows while pouring and its `waitNote` during draw down.
@@ -119,7 +121,7 @@ const DEFAULT_RECIPES = [
 const SWIPE_REVEAL_WIDTH = 80;
 const SWIPE_THRESHOLD = 60;
 
-const VIEWS = ['brew', 'recipes', 'history'];
+const VIEWS = ['brew', 'recipes', 'history', 'beans'];
 
 // Drawn rather than typed because the site's fonts have no arrow character.
 const ARROW_ICON =
@@ -181,9 +183,9 @@ function saveNewBean(name) {
 }
 
 function renderBeansList() {
-  const beans = loadBeans();
-  el('beans-datalist').innerHTML = beans
-    .map((b) => `<option value="${b}">`)
+  const beans = new Set([...loadBeanDetails().map(beanLabel), ...loadBeans()]);
+  el('beans-datalist').innerHTML = [...beans]
+    .map((b) => `<option value="${escapeAttr(b)}">`)
     .join('');
 }
 
@@ -218,6 +220,7 @@ function switchView(view) {
 
   if (view === 'recipes') renderRecipesView();
   if (view === 'history') renderHistory();
+  if (view === 'beans') renderBeans();
   window.scrollTo(0, 0);
 }
 
@@ -880,8 +883,8 @@ function renderHistory() {
       const date = new Date(h.date);
       const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
       const timeStr = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-      const beanHtml = h.bean ? `<div class="history-bean">🫘 ${h.bean}</div>` : '';
-      const notesHtml = h.notes ? `<div class="history-notes">${h.notes}</div>` : '';
+      const beanHtml = h.bean ? `<div class="history-bean">🫘 ${escapeAttr(h.bean)}</div>` : '';
+      const notesHtml = h.notes ? `<div class="history-notes">${escapeAttr(h.notes)}</div>` : '';
 
       return `
         <div class="history-swipe-wrap" id="hsw-${h.id}">
@@ -985,6 +988,370 @@ function clearHistory() {
   saveHistory([]);
   renderHistory();
   showToast('History cleared');
+}
+
+/* ─── BEANS VIEW ─── */
+
+// Each field has an input with the id "b-<key>". `ask` tells Claude what to look for.
+const BEAN_FIELDS = [
+  { key: 'name',      label: 'Name',      ask: 'Name of this coffee, without the brand' },
+  { key: 'brand',     label: 'Brand',     ask: 'Roaster or brand that sells the bag' },
+  { key: 'notes',     label: 'Notes',     ask: 'Tasting or flavor notes, separated by commas' },
+  { key: 'process',   label: 'Process',   ask: 'Processing method, such as Washed, Natural or Honey' },
+  { key: 'roast',     label: 'Roast',     ask: 'Roast level' },
+  { key: 'origin',    label: 'Origin',    ask: 'Country and region' },
+  { key: 'variety',   label: 'Variety',   ask: 'Coffee plant varieties, separated by commas' },
+  { key: 'producer',  label: 'Producer',  ask: 'Producer, farm, cooperative or washing station' },
+  { key: 'altitude',  label: 'Altitude',  ask: 'Growing altitude with its unit' },
+  { key: 'roastDate', label: 'Roasted',   ask: 'Roast date exactly as printed. Not a best-by date' },
+  { key: 'weight',    label: 'Bag size',  ask: 'Net weight with its unit' },
+  { key: 'other',     label: 'Other',     ask: 'Any other facts about the coffee, one per line as "Label: value", such as harvest, certifications, best-by date, lot number or brewing advice. Leave out barcodes, addresses and marketing copy' },
+];
+
+const beanForm = {
+  id: null,          // bean being edited, or null for a new one
+  fromBrew: false,   // return to the Brew tab after saving
+  scan: null,        // AbortController of the scan in progress
+};
+
+function loadBeanDetails() {
+  return JSON.parse(localStorage.getItem(STORAGE_KEYS.BEAN_DETAILS) || '[]');
+}
+
+function saveBeanDetails(beans) {
+  localStorage.setItem(STORAGE_KEYS.BEAN_DETAILS, JSON.stringify(beans));
+}
+
+// What the Brew tab and history call these beans
+function beanLabel(bean) {
+  const { name, brand } = bean;
+  if (!name || !brand) return name || brand;
+  return name.toLowerCase().includes(brand.toLowerCase()) ? name : `${brand} ${name}`;
+}
+
+// Drops a name from autocomplete once its beans are renamed or deleted
+function forgetBeanName(name) {
+  saveBeans(loadBeans().filter((b) => b !== name));
+}
+
+function renderBeans() {
+  const beans = loadBeanDetails();
+  const panelOpen = !el('bean-form').hidden || !el('key-panel').hidden;
+
+  el('beans-list').hidden = panelOpen;
+  el('bean-actions').hidden = panelOpen;
+  el('show-key-btn').hidden = panelOpen || !localStorage.getItem(STORAGE_KEYS.API_KEY);
+
+  if (!beans.length) {
+    el('beans-list').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">🫘</div>
+        <p>No beans saved yet.<br>Scan a bag to note down what’s on the label.</p>
+      </div>`;
+    return;
+  }
+
+  el('beans-list').innerHTML = beans
+    .map((bean) => {
+      const details = BEAN_FIELDS
+        .filter((f) => f.key !== 'name' && f.key !== 'brand' && bean[f.key])
+        .map((f) => `<dt>${f.label}</dt><dd>${escapeAttr(bean[f.key])}</dd>`)
+        .join('');
+
+      return `
+        <div class="card bean-card">
+          <div class="recipe-card-name">${escapeAttr(bean.name || bean.brand)}</div>
+          ${bean.name && bean.brand ? `<div class="bean-brand">${escapeAttr(bean.brand)}</div>` : ''}
+          ${details ? `<dl class="bean-details">${details}</dl>` : ''}
+          <div class="bean-card-buttons">
+            <button class="btn btn-primary btn-sm" data-action="use-bean" data-id="${bean.id}">Brew these</button>
+            <button class="btn btn-outline btn-sm" data-action="edit-bean" data-id="${bean.id}">Edit</button>
+            <button class="btn btn-danger btn-sm" data-action="delete-bean" data-id="${bean.id}">Delete</button>
+          </div>
+        </div>`;
+    })
+    .join('');
+}
+
+function useBean(id) {
+  const bean = loadBeanDetails().find((b) => b.id === id);
+  if (brewNotStarted()) backToSetup();
+  el('bean-input').value = beanLabel(bean);
+  switchView('brew');
+}
+
+function openBeanForm({ id = null, fromBrew = false } = {}) {
+  stopScan();
+  beanForm.id = id;
+  beanForm.fromBrew = fromBrew;
+
+  const bean = loadBeanDetails().find((b) => b.id === id) || {};
+  BEAN_FIELDS.forEach((f) => { el('b-' + f.key).value = bean[f.key] || ''; });
+
+  el('bean-form-title').textContent = id ? 'Edit beans' : 'New beans';
+  showScanStatus('');
+  el('key-panel').hidden = true;
+  el('bean-form').hidden = false;
+  switchView('beans');
+}
+
+function closeBeanForm() {
+  stopScan();
+  el('bean-form').hidden = true;
+  switchView(beanForm.fromBrew ? 'brew' : 'beans');
+}
+
+function saveBean() {
+  const bean = { id: beanForm.id || 'bean-' + Date.now() };
+  BEAN_FIELDS.forEach((f) => { bean[f.key] = el('b-' + f.key).value.trim(); });
+  if (!bean.name && !bean.brand) { showToast('Please add a name or brand'); return; }
+
+  const beans = loadBeanDetails();
+  const idx = beans.findIndex((b) => b.id === bean.id);
+  if (idx === -1) {
+    beans.unshift(bean);
+  } else {
+    if (beanLabel(beans[idx]) !== beanLabel(bean)) forgetBeanName(beanLabel(beans[idx]));
+    beans[idx] = bean;
+  }
+  saveBeanDetails(beans);
+  renderBeansList();
+
+  if (beanForm.fromBrew) el('bean-input').value = beanLabel(bean);
+  closeBeanForm();
+  showToast('Beans saved!');
+}
+
+function deleteBean(id) {
+  if (!confirm('Delete these beans?')) return;
+  const beans = loadBeanDetails();
+  forgetBeanName(beanLabel(beans.find((b) => b.id === id)));
+  saveBeanDetails(beans.filter((b) => b.id !== id));
+  renderBeansList();
+  renderBeans();
+  showToast('Beans deleted');
+}
+
+/* ─── BAG SCANNING ─── */
+// Sends the photo straight from the browser to the Claude API with the user's
+// own key. The key must never be put in this file: the site is public.
+
+const SCAN_MODEL = 'claude-opus-5-6';
+const SCAN_TIMEOUT_MS = 60000;
+const PHOTO_MAX_EDGE = 2000; // px. Keeps small print readable without a slow upload
+
+function showKeyPanel() {
+  el('api-key').value = '';
+  el('remove-key-btn').hidden = !localStorage.getItem(STORAGE_KEYS.API_KEY);
+  el('key-panel').hidden = false;
+  switchView('beans');
+}
+
+function saveKey() {
+  const key = el('api-key').value.trim();
+  if (!key) { showToast('Please paste your API key'); return; }
+  localStorage.setItem(STORAGE_KEYS.API_KEY, key);
+  closeKeyPanel();
+  showToast('Key saved. You can scan a bag now.');
+}
+
+function removeKey() {
+  localStorage.removeItem(STORAGE_KEYS.API_KEY);
+  closeKeyPanel();
+  showToast('Key removed');
+}
+
+function closeKeyPanel() {
+  el('api-key').value = '';
+  el('key-panel').hidden = true;
+  renderBeans();
+}
+
+function scanBag({ fromBrew = false } = {}) {
+  beanForm.fromBrew = fromBrew;
+  if (!el('bean-form').hidden) {
+    // A form is already open with details in it, so add to that one
+    switchView('beans');
+  }
+  pickBagPhoto();
+}
+
+// Must run directly from a tap, or the phone won't open the camera
+function pickBagPhoto() {
+  if (!localStorage.getItem(STORAGE_KEYS.API_KEY)) {
+    showKeyPanel();
+    return;
+  }
+  el('bag-photo').value = '';
+  el('bag-photo').click();
+}
+
+function onBagPhoto() {
+  const file = el('bag-photo').files[0];
+  if (!file) return;
+  if (el('bean-form').hidden) openBeanForm({ fromBrew: beanForm.fromBrew });
+  readBag(file);
+}
+
+function stopScan() {
+  if (beanForm.scan) beanForm.scan.abort();
+  beanForm.scan = null;
+}
+
+function showScanStatus(text, kind = '') {
+  const status = el('scan-status');
+  status.textContent = text;
+  status.className = 'scan-status ' + kind;
+  status.hidden = !text;
+  el('scan-more-btn').disabled = kind === 'busy';
+}
+
+async function readBag(file) {
+  stopScan();
+  const scan = new AbortController();
+  beanForm.scan = scan;
+  showScanStatus('Reading the label…', 'busy');
+  el('scan-status').scrollIntoView({ block: 'center' });
+
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; scan.abort(); }, SCAN_TIMEOUT_MS);
+
+  try {
+    const found = await askClaude(await shrinkPhoto(file), scan.signal);
+    if (beanForm.scan !== scan) return; // cancelled or replaced meanwhile
+    const added = fillBeanForm(found);
+    showScanStatus(added
+      ? 'Check the details below, then save.'
+      : 'No new details found. Try a closer, brighter photo of the label.');
+  } catch (e) {
+    if (beanForm.scan !== scan) return;
+    showScanStatus(scanErrorMessage(e, timedOut), 'error');
+    if (e.badKey) showKeyPanel();
+  } finally {
+    clearTimeout(timer);
+    if (beanForm.scan === scan) beanForm.scan = null;
+  }
+}
+
+// Adds what was found without replacing anything already filled in. Returns
+// whether anything was added.
+function fillBeanForm(found) {
+  let added = false;
+  BEAN_FIELDS.forEach(({ key }) => {
+    const value = String(found[key] || '').trim();
+    const input = el('b-' + key);
+    const current = input.value.trim();
+    if (!value) return;
+
+    if (!current) {
+      input.value = value;
+      added = true;
+    } else if (key === 'other') {
+      const lines = current.split('\n');
+      const fresh = value.split('\n').filter((line) => !lines.includes(line));
+      if (!fresh.length) return;
+      input.value = [...lines, ...fresh].join('\n');
+      added = true;
+    }
+  });
+  return added;
+}
+
+// Returns the photo as base64 JPEG, turned upright and scaled down.
+async function shrinkPhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode().catch(() => { throw new ScanError('This photo couldn’t be opened. Try another one.'); });
+
+    const scale = Math.min(1, PHOTO_MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// An error whose message is written for the person using the app
+class ScanError extends Error {
+  constructor(message, { badKey = false } = {}) {
+    super(message);
+    this.badKey = badKey;
+  }
+}
+
+async function askClaude(photo, signal) {
+  const properties = {};
+  BEAN_FIELDS.forEach((f) => { properties[f.key] = { type: 'string', description: f.ask }; });
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    signal,
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': localStorage.getItem(STORAGE_KEYS.API_KEY),
+      'anthropic-version': '2026-10-21',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    },
+    body: JSON.stringify({
+      model: SCAN_MODEL,
+      max_tokens: 8000,
+      output_config: {
+        effort: 'low',
+        format: {
+          type: 'json_schema',
+          schema: {
+            type: 'object',
+            properties,
+            required: Object.keys(properties),
+            additionalProperties: false,
+          },
+        },
+      },
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: photo } },
+          {
+            type: 'text',
+            text: 'This is a photo of a bag of coffee beans. Copy down what the label says. '
+              + 'Use only what is printed on the bag: don’t guess or add facts you know about the brand or region. '
+              + 'Use an empty string for anything that isn’t on the bag or can’t be read. '
+              + 'Write text printed in all capitals in normal capitalization.',
+          },
+        ],
+      }],
+    }),
+  });
+
+  if (!response.ok) {
+    const detail = await response.json().catch(() => null);
+    throw new ScanError(apiErrorMessage(response.status, detail?.error?.message), { badKey: response.status === 401 });
+  }
+
+  const message = await response.json();
+  if (message.stop_reason !== 'end_turn') {
+    throw new ScanError('The label couldn’t be read. Try again, or type the details in.');
+  }
+  return JSON.parse(message.content.filter((block) => block.type === 'text').pop().text);
+}
+
+function apiErrorMessage(status, detail) {
+  if (status === 401) return 'Your API key wasn’t accepted. Paste a new one above, then scan again.';
+  if (status === 429 || status >= 500) return 'Claude is busy right now. Wait a moment and scan again.';
+  return `The scan didn’t work${detail ? `: ${detail}` : '. Try again, or type the details in.'}`;
+}
+
+function scanErrorMessage(error, timedOut) {
+  if (error instanceof ScanError) return error.message;
+  if (timedOut) return 'The scan took too long. Try again, or type the details in.';
+  // fetch() reports every network failure as a TypeError
+  if (error instanceof TypeError) return 'Scanning needs a connection. Try again when you’re online, or type the details in.';
+  return 'The label couldn’t be read. Try again, or type the details in.';
 }
 
 /* ─── POUR CUE ─── */
@@ -1110,6 +1477,19 @@ document.addEventListener('click', (e) => {
     case 'clear-history': clearHistory(); break;
     case 'focus-tags':    el('tag-input').focus(); break;
     case 'brew-again':    resetBrew(); break;
+    case 'scan-bag':      scanBag(); break;
+    case 'scan-bag-from-brew': scanBag({ fromBrew: true }); break;
+    case 'scan-more':     pickBagPhoto(); break;
+    case 'add-bean':      openBeanForm(); break;
+    case 'use-bean':      useBean(id); break;
+    case 'edit-bean':     openBeanForm({ id }); break;
+    case 'delete-bean':   deleteBean(id); break;
+    case 'save-bean':     saveBean(); break;
+    case 'cancel-bean':   closeBeanForm(); break;
+    case 'show-key':      showKeyPanel(); break;
+    case 'save-key':      saveKey(); break;
+    case 'remove-key':    removeKey(); break;
+    case 'cancel-key':    closeKeyPanel(); break;
   }
 });
 
@@ -1134,6 +1514,7 @@ function init() {
   renderRecipesView();
   renderHistory();
   renderBeansList();
+  el('bag-photo').addEventListener('change', onBagPhoto);
   registerServiceWorker();
 }
 

@@ -30,6 +30,7 @@
     <button class="nav-btn active" data-action="switch-view" data-view="brew">Brew</button>
     <button class="nav-btn" data-action="switch-view" data-view="recipes">Recipes</button>
     <button class="nav-btn" data-action="switch-view" data-view="history">History</button>
+    <button class="nav-btn" data-action="switch-view" data-view="beans">Beans</button>
   </nav>
 
   <!-- ─── BREW VIEW ─── -->
@@ -47,13 +48,16 @@
 
       <div class="form-group">
         <label for="bean-input">Beans</label>
-        <input
-          type="text"
-          id="bean-input"
-          list="beans-datalist"
-          placeholder="e.g. Ethiopia Yirgacheffe"
-          autocomplete="off"
-        >
+        <div class="bean-field">
+          <input
+            type="text"
+            id="bean-input"
+            list="beans-datalist"
+            placeholder="e.g. Ethiopia Yirgacheffe"
+            autocomplete="off"
+          >
+          <button class="btn btn-outline" data-action="scan-bag-from-brew">Scan bag</button>
+        </div>
         <datalist id="beans-datalist"></datalist>
       </div>
 
@@ -197,6 +201,106 @@
     </div>
 
     <div id="history-list"></div>
+
+  </div>
+
+  <!-- ─── BEANS VIEW ─── -->
+  <div id="view-beans" class="view">
+
+    <div class="section-header">
+      <div class="section-title">Beans</div>
+      <div class="bean-actions" id="bean-actions">
+        <button class="btn btn-outline btn-sm" data-action="add-bean">Type it in</button>
+        <button class="btn btn-primary btn-sm" data-action="scan-bag">Scan bag</button>
+      </div>
+    </div>
+
+    <!-- API key, asked for on the first scan -->
+    <div class="card" id="key-panel" hidden>
+      <div class="card-title">Set up bag scanning</div>
+      <p class="help-text">
+        Claude reads the label, using your own Anthropic API key. Each photo should cost about 1 to 3 cents.
+        <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Get a key</a>
+      </p>
+      <div class="form-group">
+        <label for="api-key">API key</label>
+        <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <p class="help-text">The key is saved only in this browser. Photos and the key are sent only to Anthropic. Use a key with a low spending limit.</p>
+      <div class="bean-form-buttons">
+        <button class="btn btn-danger" data-action="remove-key" id="remove-key-btn">Remove key</button>
+        <button class="btn btn-outline" data-action="cancel-key">Cancel</button>
+        <button class="btn btn-primary" data-action="save-key">Save key</button>
+      </div>
+    </div>
+
+    <!-- Bean form, filled in by a scan or by hand -->
+    <div class="card" id="bean-form" hidden>
+      <div class="card-title" id="bean-form-title">New beans</div>
+      <div class="scan-status" id="scan-status" role="status" hidden></div>
+      <div class="form-group">
+        <label for="b-name">Name</label>
+        <input type="text" id="b-name" placeholder="e.g. Kochere" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="b-brand">Brand</label>
+        <input type="text" id="b-brand" placeholder="e.g. Onyx Coffee Lab" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="b-notes">Tasting notes</label>
+        <textarea id="b-notes" placeholder="e.g. Peach, jasmine, honey"></textarea>
+      </div>
+      <div class="bean-grid">
+        <div>
+          <label for="b-process">Wash / process</label>
+          <input type="text" id="b-process" placeholder="e.g. Washed" autocomplete="off">
+        </div>
+        <div>
+          <label for="b-roast">Roast level</label>
+          <input type="text" id="b-roast" placeholder="e.g. Light" autocomplete="off">
+        </div>
+        <div class="bean-grid-wide">
+          <label for="b-origin">Origin</label>
+          <input type="text" id="b-origin" placeholder="e.g. Ethiopia" autocomplete="off">
+        </div>
+        <div class="bean-grid-wide">
+          <label for="b-producer">Producer</label>
+          <input type="text" id="b-producer" placeholder="Farm or station" autocomplete="off">
+        </div>
+        <div>
+          <label for="b-variety">Variety</label>
+          <input type="text" id="b-variety" placeholder="e.g. Heirloom" autocomplete="off">
+        </div>
+        <div>
+          <label for="b-altitude">Altitude</label>
+          <input type="text" id="b-altitude" placeholder="e.g. 1,900m" autocomplete="off">
+        </div>
+        <div>
+          <label for="b-roastDate">Roast date</label>
+          <input type="text" id="b-roastDate" placeholder="As printed" autocomplete="off">
+        </div>
+        <div>
+          <label for="b-weight">Bag size</label>
+          <input type="text" id="b-weight" placeholder="e.g. 250g" autocomplete="off">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="b-other">Other details</label>
+        <textarea id="b-other" placeholder="Anything else on the bag"></textarea>
+      </div>
+      <button class="btn btn-outline btn-full" data-action="scan-more" id="scan-more-btn">Scan another side of the bag</button>
+      <hr class="divider">
+      <div class="bean-form-buttons">
+        <button class="btn btn-outline" data-action="cancel-bean">Cancel</button>
+        <button class="btn btn-primary" data-action="save-bean">Save beans</button>
+      </div>
+    </div>
+
+    <div id="beans-list"></div>
+    <button class="btn btn-outline btn-sm" data-action="show-key" id="show-key-btn" hidden>Scanning API key</button>
+
+    <!-- No "capture" attribute, so phones offer the camera and the photo library -->
+    <input type="file" id="bag-photo" accept="image/*" aria-label="Photo of the coffee bag" hidden>
 
   </div>
 

@@ -11,6 +11,7 @@ A beautiful, no-nonsense pourover timer for coffee nerds. Built as a single HTML
 - 📖 **Built-in recipes** — includes Tetsu Kasuya's 4:6 and 10-pour methods, James Hoffmann's 1-cup V60, Lance Hedrick's One and Done, Onyx's V60, and a few variations
 - 🧪 **Custom recipes** — build and save your own pour sequences with full control over grams, timing, and draw-down
 - 🫘 **Session logging** — tag your beans, jot tasting notes, and save every brew to history
+- 📷 **Bag scanning** — photograph a bag of beans and Claude notes down the name, brand, process, tasting notes and anything else on the label (needs your own [Anthropic API key](https://platform.claude.com/settings/keys) and a connection)
 - 📱 **Works on your phone** — add it to your home screen and it runs like a native app (no App Store required)
 - ✈️ **Works offline** — open it once with a connection and it keeps brewing without one
 - 💾 **Saves everything locally** — recipes and history live in your browser, no account needed
@@ -41,6 +42,8 @@ It's a systematic approach that makes dialing in your cup actually repeatable. N
 One `.html` file. Vanilla JS. Zero dependencies. Zero build steps.
 
 To release a change, publish the files. Phones with the site saved pick it up the next time they open it online. If you add a file the app needs offline, list it in `sw.js`.
+
+Bag photos go straight from your browser to the Claude API and aren't kept by the site. Your API key is saved only in your browser.
 
 Data is stored in `localStorage` — meaning your recipes and history persist between visits on the same device and browser.
 
